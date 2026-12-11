@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>CABIN LUX | طابيات 7D فاخرة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@500;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          bg: '#060908', bg2: '#0B110F', card: '#101815', card2: '#151F1B',
+          border: '#1E2B26', border2: '#2A3B34',
+          text: '#E8F5F0', muted: '#7A8B84',
+          neon: '#00F5C8', neon2: '#00C9A7',
+          gold: '#F5B82E', gold2: '#D49B1A',
+        },
+        fontFamily: {
+          cairo: ['Cairo', 'sans-serif'],
+          tajawal: ['Tajawal', 'sans-serif'],
+        }
+      }
+    }
+  }
+</script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background-color: #060908; color: #E8F5F0; font-family: 'Cairo', sans-serif; overflow-x: hidden; }
+  body::before {
+    content: ''; position: fixed; inset: 0; z-index: -1;
+    background: radial-gradient(ellipse at top, rgba(0,245,200,0.04) 0%, transparent 50%),
+                radial-gradient(ellipse at bottom, rgba(245,184,46,0.03) 0%, transparent 50%);
+  }
+  .glass { background: rgba(16, 24, 21, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  .grad-neon { background: linear-gradient(135deg, #00F5C8 0%, #00C9A7 100%); }
+  .grad-gold { background: linear-gradient(135deg, #F5B82E 0%, #D49B1A 100%); }
+  .grad-btn { background: linear-gradient(135deg, #00F5C8 0%, #00C9A7 50%, #00A88A 100%); }
+  .glow-neon { box-shadow: 0 0 0 1px rgba(0,245,200,0.3), 0 8px 24px -4px rgba(0,245,200,0.25); }
+  .glow-gold { box-shadow: 0 0 0 1px rgba(245,184,46,0.3), 0 8px 24px -4px rgba(245,184,46,0.25); }
+  .shine { position: relative; overflow: hidden; }
+  .shine::before {
+    content: ''; position: absolute; top: 0; right: -100%; width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+    transition: right 0.6s;
+  }
+  .shine:active::before { right: 100%; }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  .float { animation: float 4s ease-in-out infinite; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-in { animation: fadeIn 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) forwards; }
+  .hide-scrollbar::-webkit-scrollbar { display: none; }
+  .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  .tabular { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+  
+  /* 3D Tilt Base */
+  .tilt-card {
+    transition: transform 0.15s cubic-bezier(0.22, 0.61, 0.36, 1);
+    will-change: transform;
+    transform-style: preserve-3d;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef, useMemo } = React;
+
+/* ============================================================
+   🖼️ روابط الصور المعتمدة
+   ============================================================ */
+const IMAGES = {
+  floor: "https://i.ibb.co/W4V8wSnN/IMG-1697.jpg",
+  trunk: "https://i.ibb.co/84TDdMVv/IMG-1698.jpg",
+  full: "https://i.ibb.co/L7k26X8/IMG-1699.jpg",
+  fallback: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23101815'/%3E%3Ctext x='50' y='50' font-family='Cairo' font-size='14' fill='%2300F5C8' text-anchor='middle' dy='.3em'%3ECABIN LUX%3C/text%3E%3C/svg%3E"
+};
+
+/* ============================================================
+   🚗 بيانات الماركات والموديلات (24 ماركة)
+   ============================================================ */
+const BRANDS = [
+  {name:"Citroën", ar:"ستروين", cat:"util", models:["Berlingo","C3 Nouvelle"]},
+  {name:"Chevrolet", ar:"شيفروليه", cat:"sedan", models:["Aveo"]},
+  {name:"Chery", ar:"شيري", cat:"suv", models:["Tiggo 2 Pro","Tiggo 4 Pro","Tiggo 7 Pro"]},
+  {name:"Audi", ar:"أودي", cat:"suv", models:["A3","A6","S3","Q3 2013-2018","Q3 Nouveau","Q5 2009-2018","Q5 2023+"]},
+  {name:"Geely", ar:"جيلي", cat:"suv", models:["Coolray","GX3 Pro"]},
+  {name:"GAC", ar:"جاك", cat:"suv", models:["GS3"]},
+  {name:"Fiat", ar:"فيات", cat:"util", models:["500","500X","Tipo","Doblo","Doblo Panorama","Ducato","Scudo"]},
+  {name:"Dacia", ar:"داسيا", cat:"suv", models:["Logan","Logan 2004-2012","Duster","Stepway"]},
+  {name:"Kaiyi", ar:"كايي", cat:"suv", models:["X3 Pro"]},
+  {name:"Jetta", ar:"جيتا", cat:"suv", models:["VS5"]},
+  {name:"Jetour", ar:"جيتور", cat:"suv", models:["X70 5 places","X70 7 places","X70 Plus 5 places","X70 Plus 7 places","T2"]},
+  {name:"Hyundai", ar:"هيونداي", cat:"suv", models:["i10","i20","Accent GLS (ancien)","Accent RB (nouveau)","Accent CRDI","Creta 2025","Tucson 2015-2020","Tucson 2021-2026","H100"]},
+  {name:"MG", ar:"إم جي", cat:"sedan", models:["MG5"]},
+  {name:"Mercedes-Benz", ar:"مرسيدس بنز", cat:"suv", models:["C220","GLE"]},
+  {name:"Livan", ar:"ليفان", cat:"suv", models:["X3 Pro"]},
+  {name:"Kia", ar:"كيا", cat:"suv", models:["Picanto","KX1","Seltos","Sportage"]},
+  {name:"Roewe", ar:"رويوي", cat:"sedan", models:["i5"]},
+  {name:"Renault", ar:"رينو", cat:"sedan", models:["Clio 4","Clio 5","Clio Campus","Symbol","Master"]},
+  {name:"Peugeot", ar:"بيجو", cat:"suv", models:["207","208 ancien","208 nouveau","308 ancien","308 GT (nouveau)","406","2008","3008","Partner B9","Partner TP","Rifter"]},
+  {name:"Opel", ar:"أوبل", cat:"suv", models:["Mokka"]},
+  {name:"Volkswagen", ar:"فولكس فاجن", cat:"suv", models:["Golf 4","Golf 6","Golf 7","Golf 8","Golf 8 GTD","Polo 2009-2017","Polo 2018-2025","Passat","T-Roc","T-Cross","Tacqua","Taigo","Taos","Tharu","Tiguan 2012-2016","Tiguan 2017-2024","Tiguan 2025-2026","Caddy"]},
+  {name:"Toyota", ar:"تويوتا", cat:"util", models:["Corolla","Hilux 2014","Hilux Revo"]},
+  {name:"Škoda", ar:"سكودا", cat:"suv", models:["Fabia","Octavia","Kamiq 2018-2025"]},
+  {name:"Seat", ar:"سيات", cat:"suv", models:["Ibiza nouveau","Leon","Ateca"]}
+];
+
+/* ============================================================
+   🇩🇿 الولايات الـ 58 وأسعار التوصيل
+   ============================================================ */
+const WILAYAS = {
+  "01 أدرار":1000, "02 الشلف":500, "03 الأغواط":600, "04 أم البواقي":500, "05 باتنة":500,
+  "06 بجاية":500, "07 بسكرة":600, "08 بشار":800, "09 البليدة":500, "10 البويرة":500,
+  "11 تمنراست":1500, "12 تبسة":600, "13 تلمسان":600, "14 تيارت":600, "15 تيزي وزو":500,
+  "16 الجزائر":450, "17 الجلفة":600, "18 جيجل":500, "19 سطيف":450, "20 سعيدة":600,
+  "21 سكيكدة":500, "22 سيدي بلعباس":500, "23 عنابة":500, "24 قالمة":600, "25 قسنطينة":500,
+  "26 المدية":500, "27 مستغانم":500, "28 المسيلة":500, "29 معسكر":500, "30 ورقلة":700,
+  "31 وهران":500, "32 البيض":800, "33 إليزي":1500, "34 برج بوعريريج":400, "35 بومرداس":500,
+  "36 الطارف":600, "37 تندوف":1000, "38 تيسمسيلت":500, "39 الوادي":700, "40 خنشلة":500,
+  "41 سوق أهراس":600, "42 تيبازة":500, "43 ميلة":500, "44 عين الدفلى":500, "45 النعامة":800,
+  "46 عين تموشنت":500, "47 غرداية":700, "48 غليزان":500, "49 تيميمون":1000,
+  "50 برج باجي مختار":null, "51 أولاد جلال":600, "52 بني عباس":800, "53 عين صالح":1200,
+  "54 عين قزام":null, "55 تقرت":700, "56 جانت":null, "57 المغير":700, "58 المنيعة":700
+};
+
+const COMMUNES = {
+  "01 أدرار":["أدرار","تيميمون","رقان","أولف"], "02 الشلف":["الشلف","تنس","بوقادير","الشطية"],
+  "03 الأغواط":["الأغواط","أفلو","الحويطة","عين ماضي"], "04 أم البواقي":["أم البواقي","عين البيضاء","عين مليلة","سيقوس"],
+  "05 باتنة":["باتنة","بريكة","عين التوتة","مروانة","تازملت"], "06 بجاية":["بجاية","أقبو","سيدي عيش","خراطة"],
+  "07 بسكرة":["بسكرة","طولقة","أولاد جلال","سيدي عقبة"], "08 بشار":["بشار","بني عباس","العبادلة","تاغيت"],
+  "09 البليدة":["البليدة","بوفاريك","المفاتحة","الأربعاء"], "10 البويرة":["البويرة","الأخضرية","سور الغزلان","عين بسام"],
+  "11 تمنراست":["تمنراست","عين صالح","عين قزام","تين زواتين"], "12 تبسة":["تبسة","بئر العاتر","الشريعة","الكويف"],
+  "13 تلمسان":["تلمسان","مغنية","الغزوات","ندرومة","الرمشي"], "14 تيارت":["تيارت","فرندة","قصر الشلالة","مهدية"],
+  "15 تيزي وزو":["تيزي وزو","أزفون","ذراع الميزان","عزازقة","بوزقن"], "16 الجزائر":["باب الوادي","حسين داي","القبة","بئر مراد رايس","الدار البيضاء","بن عكنون","الأبيار","بوزريعة","شراقة","درارية"],
+  "17 الجلفة":["الجلفة","مسعد","عين وسارة","حاسي بحبح"], "18 جيجل":["جيجل","الطاهير","الميلية","تاكسنة"],
+  "19 سطيف":["سطيف","العلمة","عين ولمان","عين الكبيرة","بوعنداس"], "20 سعيدة":["سعيدة","عين الحجر","يوسف"],
+  "21 سكيكدة":["سكيكدة","القل","عزابة","الحروش","تمالوس"], "22 سيدي بلعباس":["سيدي بلعباس","تلاغ","بن باديس","عين البرد"],
+  "23 عنابة":["عنابة","الحجار","برحال","سيدي عمار","البوني"], "24 قالمة":["قالمة","عين مخلوف","وادي الزناتي","هيليوبوليس"],
+  "25 قسنطينة":["قسنطينة","الخروب","عين السمارة","حامة بوزيان","زيغود يوسف"], "26 المدية":["المدية","البرواقية","قصر البخاري","تابلاط"],
+  "27 مستغانم":["مستغانم","عين تادلس","حاسي ماماش","سيدي علي"], "28 المسيلة":["المسيلة","بوسعادة","سيدي عيسى","مقرة"],
+  "29 معسكر":["معسكر","تيغنيف","سيق","بوحنيفية"], "30 ورقلة":["ورقلة","تقرت","الحجيرة","تماسين","الرويسات"],
+  "31 وهران":["وهران","بئر الجير","السانية","عين الترك","أرزيو","بطيوة"], "32 البيض":["البيض","بوقطب","الأبيض سيدي الشيخ","بريزينة"],
+  "33 إليزي":["إليزي","جانت","برج عمر إدريس","عين أمناس"], "34 برج بوعريريج":["برج بوعريريج","رأس الوادي","المنصورة","الحمادية"],
+  "35 بومرداس":["بومرداس","برج منايل","دلس","خميس الخشنة","بودواو"], "36 الطارف":["الطارف","الذرعان","بن مهيدي","بسباس"],
+  "37 تندوف":["تندوف","أم العسل"], "38 تيسمسيلت":["تيسمسيلت","برج بونعامة","لرجام","الأزهرية"],
+  "39 الوادي":["الوادي","المغير","جامعة","الدبيلة","الرباح","الطالب العربي"], "40 خنشلة":["خنشلة","قايس","بغاي","الحامة"],
+  "41 سوق أهراس":["سوق أهراس","سدراتة","مداوروش","تاورة","الحدادة"], "42 تيبازة":["تيبازة","شرشال","حجوط","القليعة","بوسماعيل","قوراية"],
+  "43 ميلة":["ميلة","فرجيوة","شلغوم العيد","تسدان حدادة","رواشد"], "44 عين الدفلى":["عين الدفلى","خميس مليانة","مليانة","العطاف","المحمدية"],
+  "45 النعامة":["النعامة","مشرية","عين الصفراء","تيوت","سفيسيفة"], "46 عين تموشنت":["عين تموشنت","بني صاف","حمام بوحجر","العمرية"],
+  "47 غرداية":["غرداية","المنصورة","متليلي","بريان","المنيعة"], "48 غليزان":["غليزان","وادي رهيو","مازونة","عمي موسى","زمورة"],
+  "49 تيميمون":["تيميمون","أوقروت","شروين","طلمين"], "50 برج باجي مختار":["برج باجي مختار","تيمياوين"],
+  "51 أولاد جلال":["أولاد جلال","سيدي خالد","الدوسن"], "52 بني عباس":["بني عباس","الزاوية كنتة","تامترت","القبلة"],
+  "53 عين صالح":["عين صالح","فقارة الزوى","إينغر"], "54 عين قزام":["عين قزام","تين زواتين"],
+  "55 تقرت":["تقرت","تماسين","المقارين","الحجيرة","النزلة"], "56 جانت":["جانت","برج الحواس"],
+  "57 المغير":["المغير","سيدي خليل","أم الطيور","ستيل"], "58 المنيعة":["المنيعة","حاسي الكحل","حاسي الدلاعة"]
+};
+
+/* ============================================================
+   📦 الباقات
+   ============================================================ */
+const PACKAGES = [
+  {id:"full", title:"الباك المتكامل", subtitle:"أمامي + خلفي + صندوق السيارة", price:10800, old:11500, badge:"الأكثر طلباً", badgeColor:"gold", img: IMAGES.full, desc:"الحماية الكاملة لسيارتك"},
+  {id:"floor", title:"طقم الأرضية", subtitle:"أمامي + خلفي", price:7600, old:9900, badge:"الأكثر مبيعاً", badgeColor:"neon", img: IMAGES.floor, desc:"الطقم الكامل لداخل السيارة"},
+  {id:"trunk", title:"سجاد الصندوق", subtitle:"حماية الصندوق", price:3900, old:4990, badge:"", badgeColor:"", img: IMAGES.trunk, desc:"يحمي الصندوق من الأوساخ"}
+];
+
+/* ============================================================
+   🛠️ أدوات مساعدة وأيقونات SVG مدمجة (لضمان 0 أخطاء تحميل)
+   ============================================================ */
+const fmt = n => n.toLocaleString('en-US').replace(/,/g,' ');
+
+const Icon = ({ name, className = "w-5 h-5" }) => {
+  const icons = {
+    MessageCircle: <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>,
+    Phone: <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>,
+    Sparkles: <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/>,
+    Award: <circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>,
+    ShieldCheck: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>,
+    Droplets: <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>,
+    Footprints: <path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 11 3.8 11 8c0 1.25-.51 2.4-1.5 3.38"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 13 7.8 13 12c0 1.25.51 2.4 1.5 3.38"/>,
+    Car: <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>,
+    Search: <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>,
+    Check: <polyline points="20 6 9 17 4 12"/>,
+    RefreshCw: <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>,
+    CarFront: <path d="m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"/><path d="M7 14h.01"/><path d="M17 14h.01"/><rect width="18" height="8" x="3" y="10" rx="2"/><path d="M5 18v2"/><path d="M19 18v2"/>,
+    Edit3: <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>,
+    Package: <path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>,
+    Layers: <polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>,
+    ArrowLeft: <path d="m9 18 6-6-6-6"/>,
+    User: <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>,
+    MapPin: <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>,
+    Map: <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/>,
+    Home: <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>,
+    Building2: <rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/>,
+    Ticket: <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>,
+    ChevronUp: <path d="m18 15-6-6-6 6"/>,
+    ChevronDown: <path d="m6 9 6 6 6-6"/>,
+    CheckCircle2: <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>,
+    Truck: <path d="M5 18H3c-.6 0-1-.4-1-1V7c0-.6.4-1 1-1h10c.6 0 1 .4 1 1v11"/><path d="M14 9h4l4 4v4c0 .6-.4 1-1 1h-2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>
+  };
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      {icons[name] || icons.Car}
+    </svg>
+  );
+};
+
+/* ============================================================
+   🎭 مكون 3D Tilt خفيف وسريع (60fps)
+   ============================================================ */
+const TiltCard = ({ children, className = "", active = false }) => {
+  const ref = useRef(null);
+  const handleMove = (e) => {
+    if (!ref.current || window.innerWidth < 768) return; // تعطيل على الموبايل للأداء
+    const rect = ref.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+    const rotateX = ((y - centerY) / centerY) * -4;
+    const rotateY = ((x - centerX) / centerX) * 4;
+    ref.current.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+  };
+  const handleLeave = () => {
+    if (!ref.current) return;
+    ref.current.style.transform = `perspective(1000px) rotateX(0) rotateY(0) scale3d(1, 1, 1)`;
+  };
+  return (
+    <div 
+      ref={ref} 
+      onPointerMove={handleMove} 
+      onPointerLeave={handleLeave}
+      className={`tilt-card ${active ? 'ring-2 ring-neon/50' : ''} ${className}`}
+    >
+      {children}
+    </div>
+  );
+};
+
+/* ============================================================
+   🎯 HEADER
+   ============================================================ */
+function Header({ step }) {
+  return (
+    <header className="sticky top-0 z-40 glass border-b border-border">
+      <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+        <a href="https://wa.me/213000000000" className="w-10 h-10 rounded-full bg-card2 border border-border flex items-center justify-center text-[#25D366] hover:border-[#25D366]/50 transition">
+          <Icon name="MessageCircle" className="w-5 h-5"/>
+        </a>
+        <div className="flex items-center gap-2.5">
+          <div className="w-10 h-10 rounded-xl grad-neon flex items-center justify-center font-black text-black text-lg shadow-lg shadow-neon/30">CL</div>
+          <div className="flex flex-col leading-tight">
+            <span className="font-tajawal font-black text-white text-base tracking-wide">CABIN <span className="text-neon">LUX</span></span>
+            <span className="text-[9px] text-muted tracking-[2px] font-semibold">LUXURY CAR MATS</span>
+          </div>
+        </div>
+        <div className="w-10"></div> {/* Spacer for balance */}
+      </div>
+      {/* Step Indicator */}
+      <div className="max-w-2xl mx-auto px-4 pb-3">
+        <div className="flex items-center gap-1">
+          {["الماركة", "الموديل والباقة", "التوصيل"].map((s, i) => {
+            const n = i + 1;
+            const done = n < step;
+            const active = n === step;
+            return (
+              <React.Fragment key={i}>
+                <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                  <div className={`w-7 h-7 rounded-full flex items-center justify-center font-black text-[10px] flex-shrink-0 transition ${
+                    done ? 'bg-neon text-black' : active ? 'grad-neon text-black glow-neon' : 'bg-card2 text-muted border border-border'
+                  }`}>
+                    {done ? <Icon name="Check" className="w-3.5 h-3.5" strokeWidth={3}/> : n}
+                  </div>
+                  <div className="min-w-0 hidden sm:block">
+                    <div className={`text-[10px] font-bold ${active?'text-white':'text-muted'}`}>الخطوة {n}</div>
+                    <div className={`text-[10px] font-bold truncate ${active?'text-neon':'text-muted'}`}>{s}</div>
+                  </div>
+                </div>
+                {i < 2 && <div className={`h-0.5 flex-1 rounded ${n < step ? 'bg-neon' : 'bg-border'}`}/>}
+              </React.Fragment>
+            );
+          })}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/* ============================================================
+   🖼️ HERO SECTION مع 3D Tilt
+   ============================================================ */
+function Hero({ onStart }) {
+  return (
+    <section className="px-4 pt-4 pb-2 max-w-2xl mx-auto">
+      <TiltCard className="relative rounded-2xl overflow-hidden border border-border bg-card aspect-[16/10] group">
+        <img src={IMAGES.full} alt="CABIN LUX 7D" className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-500" onError={e => e.target.src = IMAGES.fallback} />
+        <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/40 to-transparent" />
+        
+        {/* Badge */}
+        <div className="absolute top-3 left-3 grad-gold text-black text-[10px] font-black px-3 py-1.5 rounded-full shadow-lg flex items-center gap-1">
+          <Icon name="Award" className="w-3 h-3" /> 24 MOIS GARANTIE
+        </div>
+
+        <div className="absolute bottom-0 right-0 left-0 p-5 text-right">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gold/10 border border-gold/30 text-gold text-[10px] font-bold mb-2">
+            تصميم أنيق • جودة فاخرة
+          </div>
+          <h1 className="font-tajawal font-black text-white text-2xl sm:text-3xl leading-tight mb-2">
+            حماية <span className="text-neon">استثنائية</span> لسيارتك
+          </h1>
+          <p className="text-muted text-xs sm:text-sm leading-relaxed mb-4 max-w-xs">
+            طابيات 7D مفصلة على مقاس سيارتك بالضبط، مصنوعة من أجود المواد لمظهر راقي وحماية دائمة.
+          </p>
+          <button onClick={onStart} className="shine grad-btn text-black font-black text-sm px-6 py-3 rounded-xl glow-neon inline-flex items-center gap-2 w-full sm:w-auto justify-center">
+            <Icon name="ShoppingBag" className="w-4 h-4" /> اطلب الآن
+          </button>
+        </div>
+      </TiltCard>
+
+      {/* Features */}
+      <div className="grid grid-cols-4 gap-2 mt-4">
+        {[
+          {icon:"ShieldCheck", label:"ضمان 24 شهر"},
+          {icon:"Droplets", label:"مقاوم للماء"},
+          {icon:"Footprints", label:"مانع للانزلاق"},
+          {icon:"Car", label:"كل الموديلات"}
+        ].map((it, i) => (
+          <div key={i} className="bg-card border border-border rounded-xl p-2.5 flex flex-col items-center gap-1.5 text-center">
+            <div className="w-8 h-8 rounded-lg bg-neon/10 text-neon flex items-center justify-center">
+              <Icon name={it.icon} className="w-4 h-4"/>
+            </div>
+            <span className="text-[10px] font-bold text-white leading-tight">{it.label}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ============================================================
+   🚗 الخطوة 1: اختيار الماركة
+   ============================================================ */
+function Step1({ onSelect, selected }) {
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('all');
+
+  const filtered = useMemo(() => {
+    const q = search.toLowerCase().trim();
+    return BRANDS.filter(b => {
+      if (filter !== 'all' && b.cat !== filter) return false;
+      if (!q) return true;
+      return b.name.toLowerCase().includes(q) || b.ar.includes(q) || b.models.some(m => m.toLowerCase().includes(q));
+    });
+  }, [search, filter]);
+
+  if (selected) {
+    const b = BRANDS.find(x => x.name === selected);
+    return (
+      <div className="px-4 pb-3 fade-in">
+        <TiltCard active className="bg-card border border-neon/30 rounded-2xl p-4 flex items-center gap-3">
+          <div className="w-12 h-12 rounded-xl bg-neon text-black flex items-center justify-center flex-shrink-0">
+            <Icon name="Check" className="w-6 h-6" strokeWidth={3}/>
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-[11px] text-muted font-bold">تم اختيار الماركة</div>
+            <div className="text-white font-black text-base truncate">{b.name} <span className="text-muted font-semibold text-sm">— {b.ar}</span></div>
+          </div>
+          <button onClick={() => onSelect(null)} className="px-3 py-2 rounded-xl bg-card2 border border-border text-xs font-bold text-white hover:border-neon/50 transition flex items-center gap-1">
+            <Icon name="RefreshCw" className="w-3.5 h-3.5"/> تغيير
+          </button>
+        </TiltCard>
+      </div>
+    );
+  }
+
+  return (
+    <div className="px-4 pb-3 fade-in">
+      <div className="relative mb-3">
+        <div className="absolute right-3 top-1/2 -translate-y-1/2 text-muted">
+          <Icon name="Search" className="w-4 h-4"/>
+        </div>
+        <input
+          type="text" value={search} onChange={e => setSearch(e.target.value)}
+          placeholder="ابحث باسم الماركة أو الموديل..."
+          className="w-full pr-10 pl-4 py-3 bg-card border border-border rounded-xl text-white text-sm outline-none focus:border-neon/50 transition"/>
+      </div>
+
+      <div className="flex gap-2 mb-3 overflow-x-auto hide-scrollbar pb-1">
+        {[{k:'all',l:'الكل'},{k:'sedan',l:'سيدان'},{k:'suv',l:'SUV'},{k:'util',l:'نفعية'}].map(f => (
+          <button key={f.k} onClick={() => setFilter(f.k)}
+            className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition ${
+              filter === f.k ? 'grad-neon text-black glow-neon' : 'bg-card border border-border text-muted hover:text-white'
+            }`}>
+            {f.l}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-2 gap-2.5">
+        {filtered.map(b => (
+          <TiltCard key={b.name}>
+            <button onClick={() => onSelect(b.name)}
+              className="w-full bg-card border border-border rounded-xl p-3 flex items-center gap-2.5 hover:border-neon/50 transition text-right group h-full">
+              <div className="w-11 h-11 rounded-lg bg-gradient-to-br from-card2 to-bg2 border border-border flex items-center justify-center flex-shrink-0 group-hover:border-neon/30 transition">
+                <Icon name="Car" className="w-5 h-5 text-neon"/>
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="text-white font-black text-sm truncate">{b.name}</div>
+                <div className="text-muted text-[11px] font-semibold truncate">{b.ar}</div>
+              </div>
+            </button>
+          </TiltCard>
+        ))}
+      </div>
+      {filtered.length === 0 && (
+        <div className="text-center py-10 text-muted text-sm">
+          <Icon name="Search" className="w-8 h-8 mx-auto mb-2 opacity-50"/>
+          لا توجد نتائج
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ============================================================
+   🚘 الخطوة 2: الموديل + الباقة
+   ============================================================ */
+function Step2({ brand, model, setModel, pkg, setPkg, qty, setQty, customModel, setCustomModel, onDone }) {
+  const b = BRANDS.find(x => x.name === brand);
+  const [showCustom, setShowCustom] = useState(false);
+
+  const handleModelSelect = (m) => {
+    setModel(m); setCustomModel(''); setShowCustom(false);
+  };
+
+  return (
+    <div className="px-4 pb-3 fade-in space-y-4">
+      {/* Models */}
+      <div>
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="text-white font-black text-sm flex items-center gap-1.5">
+            <Icon name="CarFront" className="w-4 h-4 text-neon"/> اختر الموديل
+          </h3>
+          <button onClick={() => setShowCustom(!showCustom)} className="text-[11px] text-neon font-bold flex items-center gap-1">
+            <Icon name="Edit3" className="w-3 h-3"/>
+            {showCustom ? 'اختر من القائمة' : 'كتابة موديل يدوياً'}
+          </button>
+        </div>
+
+        {showCustom ? (
+          <input
+            type="text" value={customModel} onChange={e => {setCustomModel(e.target.value); setModel(e.target.value)}}
+            placeholder="مثال: Clio 5 — 2022"
+            className="w-full px-4 py-3 bg-card border border-border rounded-xl text-white text-sm outline-none focus:border-neon/50 transition"/>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            {b.models.map(m => (
+              <button key={m} onClick={() => handleModelSelect(m)}
+                className={`bg-card border rounded-xl p-3 text-right transition ${
+                  model === m && !customModel ? 'border-neon bg-neon/5' : 'border-border hover:border-neon/40'
+                }`}>
+                <div className="text-white font-bold text-sm truncate">{m}</div>
+                <div className="text-[10px] text-muted font-semibold mt-0.5">متوفر</div>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Packages */}
+      <div>
+        <h3 className="text-white font-black text-sm flex items-center gap-1.5 mb-2">
+          <Icon name="Package" className="w-4 h-4 text-gold"/> اختر الباقة
+        </h3>
+        <div className="space-y-3">
+          {PACKAGES.map(p => (
+            <TiltCard key={p.id} active={pkg?.id === p.id}>
+              <button onClick={() => setPkg(p)}
+                className={`w-full bg-card border rounded-2xl p-3 text-right transition relative overflow-hidden ${
+                  pkg?.id === p.id ? 'border-gold bg-gold/5' : 'border-border hover:border-gold/40'
+                }`}>
+                <div className="flex gap-3">
+                  <div className="w-20 h-20 rounded-xl overflow-hidden flex-shrink-0 border border-border">
+                    <img src={p.img} alt={p.title} className="w-full h-full object-cover" onError={e => e.target.src = IMAGES.fallback} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap mb-0.5">
+                      <span className="text-white font-black text-sm">{p.title}</span>
+                      {p.badge && (
+                        <span className={`text-[9px] font-black px-2 py-0.5 rounded-md ${
+                          p.badgeColor === 'gold' ? 'bg-gold text-black' : 'bg-neon text-black'
+                        }`}>{p.badge}</span>
+                      )}
+                    </div>
+                    <div className="text-muted text-[11px] mb-1.5">{p.subtitle}</div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-gold font-black text-lg tabular">{fmt(p.price)} DA</span>
+                      <span className="text-muted text-xs line-through tabular">{fmt(p.old)}</span>
+                    </div>
+                  </div>
+                </div>
+                {pkg?.id === p.id && (
+                  <div className="absolute top-2 left-2 w-5 h-5 rounded-full bg-gold flex items-center justify-center">
+                    <Icon name="Check" className="w-3 h-3 text-black" strokeWidth={3}/>
+                  </div>
+                )}
+              </button>
+            </TiltCard>
+          ))}
+        </div>
+      </div>
+
+      {/* Quantity */}
+      <div className="bg-card border border-border rounded-2xl p-3 flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Icon name="Layers" className="w-4 h-4 text-neon"/>
+          <span className="text-white font-bold text-sm">الكمية</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <button onClick={() => setQty(Math.max(1, qty - 1))} className="w-8 h-8 rounded-lg bg-card2 border border-border text-white font-black hover:border-neon/50 transition">−</button>
+          <span className="w-8 text-center text-white font-black tabular">{qty}</span>
+          <button onClick={() => setQty(Math.min(10, qty + 1))} className="w-8 h-8 rounded-lg bg-card2 border border-border text-white font-black hover:border-neon/50 transition">+</button>
+        </div>
+      </div>
+
+      {/* Continue */}
+      <button onClick={onDone} disabled={!model || !pkg}
+        className="w-full grad-btn text-black font-black py-3.5 rounded-2xl glow-neon disabled:opacity-40 disabled:cursor-not-allowed shine flex items-center justify-center gap-2">
+        متابعة <Icon name="ArrowLeft" className="w-4 h-4"/>
+      </button>
+    </div>
+  );
+}
+
+/* ============================================================
+   📍 الخطوة 3: التوصيل
+   ============================================================ */
+function Step3({ pkg, qty, wilaya, setWilaya, commune, setCommune, delType, setDelType, name, setName, phone, setPhone, coupon, setCoupon, discount, setDiscount, onSubmit }) {
+  const [wOpen, setWOpen] = useState(false);
+  const [wSearch, setWSearch] = useState('');
+  const [couponOpen, setCouponOpen] = useState(false);
+  const [couponInput, setCouponInput] = useState('');
+  const wRef = useRef(null);
+
+  useEffect(() => {
+    const h = (e) => { if (wRef.current && !wRef.current.contains(e.target)) setWOpen(false); };
+    document.addEventListener('click', h); return () => document.removeEventListener('click', h);
+  }, []);
+
+  const filteredW = useMemo(() => {
+    const q = wSearch.trim();
+    return Object.keys(WILAYAS).filter(w => !q || w.includes(q));
+  }, [wSearch]);
+
+  const applyCoupon = () => {
+    const c = couponInput.trim().toUpperCase();
+    if (c === 'CABIN10') { setDiscount(10); setCoupon('CABIN10'); alert('✓ تم تطبيق تخفيض 10%'); }
+    else if (c === 'WELCOME') { setDiscount(5); setCoupon('WELCOME'); alert('✓ تم تطبيق تخفيض 5%'); }
+    else if (c) { alert('✗ كود غير صالح'); setDiscount(0); setCoupon(''); }
+  };
+
+  const prodTotal = pkg ? pkg.price * qty : 0;
+  const delPrice = wilaya ? (WILAYAS[wilaya] || 0) : 0;
+  const delTotal = delPrice * qty;
+  const sub = prodTotal + delTotal;
+  const disc = Math.round(sub * discount / 100);
+  const total = sub - disc;
+
+  const submit = () => {
+    if (!name.trim()) { alert('الرجاء إدخال الاسم الكامل'); return; }
+    if (!phone || phone.length < 9) { alert('الرجاء إدخال رقم هاتف صحيح'); return; }
+    if (!wilaya) { alert('الرجاء اختيار الولاية'); return; }
+    if (WILAYAS[wilaya] === null) { alert('التوصيل غير متوفر لهذه الولاية'); return; }
+    if (!commune) { alert('الرجاء اختيار البلدية'); return; }
+    onSubmit({ total, prodTotal, delTotal, disc });
+  };
+
+  return (
+    <div className="px-4 pb-3 fade-in space-y-3">
+      <div>
+        <label className="text-xs font-bold text-white mb-1.5 flex items-center gap-1">
+          <Icon name="User" className="w-3.5 h-3.5 text-neon"/> الاسم الكامل <span className="text-gold">*</span>
+        </label>
+        <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="مثال: محمد بن علي"
+          className="w-full px-4 py-3 bg-card border border-border rounded-xl text-white text-sm outline-none focus:border-neon/50 transition"/>
+      </div>
+
+      <div>
+        <label className="text-xs font-bold text-white mb-1.5 flex items-center gap-1">
+          <Icon name="Phone" className="w-3.5 h-3.5 text-neon"/> رقم الهاتف <span className="text-gold">*</span>
+        </label>
+        <div className="flex gap-2">
+          <div className="px-3 py-3 bg-card border border-border rounded-xl text-muted font-bold text-sm flex items-center">+213</div>
+          <input type="tel" value={phone} onChange={e => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="550000000"
+            className="flex-1 px-4 py-3 bg-card border border-border rounded-xl text-white text-sm outline-none focus:border-neon/50 transition"/>
+        </div>
+        <p className="text-[10px] text-muted mt-1 flex items-center gap-1">
+          <Icon name="MessageCircle" className="w-3 h-3 text-[#25D366]"/> يفضل رقم فيه واتساب
+        </p>
+      </div>
+
+      <div ref={wRef}>
+        <label className="text-xs font-bold text-white mb-1.5 flex items-center gap-1">
+          <Icon name="MapPin" className="w-3.5 h-3.5 text-neon"/> الولاية <span className="text-gold">*</span>
+        </label>
+        <div className="relative">
+          <input type="text" value={wilaya || wSearch}
+            onFocus={() => { setWOpen(true); if (!wilaya) setWSearch(''); }}
+            onChange={e => { setWSearch(e.target.value); setWOpen(true); setWilaya(null); setCommune(''); }}
+            placeholder="ابحث برقم أو اسم الولاية..."
+            className="w-full px-4 py-3 bg-card border border-border rounded-xl text-white text-sm outline-none focus:border-neon/50 transition"/>
+          {wOpen && (
+            <div className="absolute top-full right-0 left-0 mt-1 bg-card border border-border rounded-xl max-h-60 overflow-y-auto z-20 shadow-2xl">
+              {filteredW.length === 0 ? (
+                <div className="p-4 text-center text-muted text-sm">لا توجد نتائج</div>
+              ) : filteredW.map(w => {
+                const p = WILAYAS[w];
+                return (
+                  <button key={w} onClick={() => { setWilaya(w); setWOpen(false); setWSearch(''); setCommune(''); }}
+                    className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-card2 border-b border-border last:border-0 text-right">
+                    <span className="text-white text-sm font-semibold">{w}</span>
+                    <span className={`text-xs font-bold ${p === null ? 'text-gold' : 'text-neon'}`}>
+                      {p === null ? 'غير متوفر' : `${fmt(p)} DA`}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div>
+        <label className="text-xs font-bold text-white mb-1.5 flex items-center gap-1">
+          <Icon name="Map" className="w-3.5 h-3.5 text-neon"/> البلدية <span className="text-gold">*</span>
+        </label>
+        <select value={commune} onChange={e => setCommune(e.target.value)} disabled={!wilaya}
+          className="w-full px-4 py-3 bg-card border border-border rounded-xl text-white text-sm outline-none focus:border-neon/50 disabled:opacity-50 transition">
+          <option value="">{wilaya ? 'اختر البلدية' : 'اختر الولاية أولاً'}</option>
+          {wilaya && COMMUNES[wilaya]?.map(c => <option key={c} value={c}>{c}</option>)}
+        </select>
+      </div>
+
+      <div>
+        <label className="text-xs font-bold text-white mb-1.5 block">نوع التوصيل</label>
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={() => setDelType('home')}
+            className={`relative bg-card border rounded-xl p-3 text-center transition ${delType === 'home' ? 'border-neon bg-neon/5' : 'border-border'}`}>
+            <span className="absolute -top-2 right-1/2 translate-x-1/2 bg-gold text-black text-[9px] font-black px-2 py-0.5 rounded-md whitespace-nowrap">الأكثر طلباً</span>
+            <Icon name="Home" className="w-5 h-5 mx-auto mb-1 text-neon"/>
+            <div className="text-white text-xs font-bold">إلى المنزل</div>
+          </button>
+          <button onClick={() => setDelType('office')}
+            className={`relative bg-card border rounded-xl p-3 text-center transition ${delType === 'office' ? 'border-neon bg-neon/5' : 'border-border'}`}>
+            <span className="absolute -top-2 right-1/2 translate-x-1/2 bg-neon text-black text-[9px] font-black px-2 py-0.5 rounded-md whitespace-nowrap">أقل تكلفة</span>
+            <Icon name="Building2" className="w-5 h-5 mx-auto mb-1 text-neon"/>
+            <div className="text-white text-xs font-bold">إلى المكتب</div>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <button onClick={() => setCouponOpen(!couponOpen)}
+          className="w-full bg-card border border-border rounded-xl p-3 flex items-center justify-between hover:border-gold/40 transition">
+          <span className="flex items-center gap-2 text-sm font-bold text-white">
+            <Icon name="Ticket" className="w-4 h-4 text-gold"/> عندك كود تخفيض؟
+          </span>
+          <Icon name={couponOpen ? "ChevronUp" : "ChevronDown"} className="w-4 h-4 text-muted"/>
+        </button>
+        {couponOpen && (
+          <div className="mt-2 flex gap-2 fade-in">
+            <input type="text" value={couponInput} onChange={e => setCouponInput(e.target.value)} placeholder="أدخل الكود"
+              className="flex-1 px-4 py-2.5 bg-card border border-border rounded-xl text-white text-sm outline-none focus:border-gold/50 transition"/>
+            <button onClick={applyCoupon} className="px-4 py-2.5 grad-gold text-black font-black text-sm rounded-xl">تطبيق</button>
+          </div>
+        )}
+      </div>
+
+      <div className="bg-card border border-border rounded-2xl p-4 space-y-2">
+        <div className="flex justify-between text-sm text-muted">
+          <span>المنتج ({qty}×)</span>
+          <span className="text-white font-bold tabular">{fmt(prodTotal)} DA</span>
+        </div>
+        <div className="flex justify-between text-sm text-muted">
+          <span>التوصيل</span>
+          <span className="text-white font-bold tabular">{fmt(delTotal)} DA</span>
+        </div>
+        {discount > 0 && (
+          <div className="flex justify-between text-sm text-neon">
+            <span>التخفيض ({discount}%)</span>
+            <span className="font-bold tabular">-{fmt(disc)} DA</span>
+          </div>
+        )}
+        <div className="border-t border-dashed border-border pt-3 flex items-end justify-between">
+          <span className="text-white font-bold text-sm">المجموع الكلي</span>
+          <div className="text-left">
+            <div className="text-gold font-black text-2xl tabular leading-none">{fmt(total)} <span className="text-sm">DA</span></div>
+            <div className="text-[10px] text-muted font-semibold mt-1">💵 الدفع عند الاستلام</div>
+          </div>
+        </div>
+      </div>
+
+      <button onClick={submit}
+        className="w-full grad-btn text-black font-black py-4 rounded-2xl glow-neon shine flex items-center justify-center gap-2 text-base">
+        <Icon name="CheckCircle2" className="w-5 h-5"/> تأكيد الطلب
+      </button>
+      <p className="text-center text-[10px] text-muted leading-relaxed">
+        بالضغط على "تأكيد الطلب" فأنت توافق على شروط الخدمة<br/>
+        سيتم التواصل معك خلال 24 ساعة لتأكيد الطلب
+      </p>
+    </div>
+  );
+}
+
+/* ============================================================
+   🎉 Modal النجاح
+   ============================================================ */
+function SuccessModal({ show, orderNum, total, onClose }) {
+  if (!show) return null;
+  return (
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 fade-in">
+      <div className="bg-card border border-border rounded-3xl p-6 max-w-sm w-full text-center">
+        <div className="w-20 h-20 rounded-full grad-neon mx-auto mb-4 flex items-center justify-center glow-neon float">
+          <Icon name="Check" className="w-10 h-10 text-black" strokeWidth={3}/>
+        </div>
+        <h3 className="font-tajawal font-black text-white text-xl mb-2">تم استلام طلبك!</h3>
+        <p className="text-muted text-sm mb-4 leading-relaxed">
+          شكراً لثقتك، سيتم التواصل معك قريباً لتأكيد الطلب والتوصيل
+        </p>
+        <div className="bg-card2 border border-border rounded-xl p-3 mb-4">
+          <div className="text-[10px] text-muted font-bold">رقم الطلب</div>
+          <div className="text-neon font-black text-lg tabular">{orderNum}</div>
+          <div className="text-[10px] text-muted font-bold mt-2">المجموع</div>
+          <div className="text-gold font-black text-lg tabular">{fmt(total)} DA</div>
+        </div>
+        <button onClick={onClose} className="w-full grad-btn text-black font-black py-3 rounded-xl">حسناً</button>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   💬 زر واتساب عائم
+   ============================================================ */
+function FloatingWA() {
+  return (
+    <a href="https://wa.me/213000000000"
+      className="fixed bottom-4 left-4 z-40 w-14 h-14 rounded-full bg-[#25D366] flex items-center justify-center text-white shadow-xl hover:scale-105 transition-transform">
+      <svg viewBox="0 0 24 24" className="w-7 h-7 fill-white"><path d="M17.5 14.4c-.3-.1-1.7-.8-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-1 1.2-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.4.1-.6.1-.1.3-.3.4-.5.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5-.1-.1-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5 0 1.5 1.1 2.9 1.2 3.1.1.2 2.1 3.2 5 4.4.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.7-.7 2-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3zM12 2C6.5 2 2 6.5 2 12c0 1.9.5 3.7 1.5 5.3L2 22l4.8-1.5c1.5.8 3.3 1.3 5.2 1.3 5.5 0 10-4.5 10-10S17.5 2 12 2z"/></svg>
+    </a>
+  );
+}
+
+/* ============================================================
+   🏠 APP الرئيسي
+   ============================================================ */
+function App() {
+  const [step, setStep] = useState(1);
+  const [brand, setBrand] = useState(null);
+  const [model, setModel] = useState('');
+  const [customModel, setCustomModel] = useState('');
+  const [pkg, setPkg] = useState(null);
+  const [qty, setQty] = useState(1);
+  const [wilaya, setWilaya] = useState(null);
+  const [commune, setCommune] = useState('');
+  const [delType, setDelType] = useState('home');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [coupon, setCoupon] = useState('');
+  const [discount, setDiscount] = useState(0);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [orderNum, setOrderNum] = useState('');
+  const [orderTotal, setOrderTotal] = useState(0);
+
+  const chooseRef = useRef(null);
+  const scrollToChoose = () => chooseRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  const handleStep2Done = () => {
+    if (!model || !pkg) { alert('الرجاء اختيار الموديل والباقة'); return; }
+    setStep(3);
+    setTimeout(scrollToChoose, 100);
+  };
+
+  const handleSubmit = ({ total }) => {
+    const num = '#CL' + Math.floor(10000 + Math.random() * 90000);
+    setOrderNum(num);
+    setOrderTotal(total);
+    setShowSuccess(true);
+  };
+
+  const resetAll = () => {
+    setStep(1); setBrand(null); setModel(''); setCustomModel(''); setPkg(null); setQty(1);
+    setWilaya(null); setCommune(''); setName(''); setPhone(''); setCoupon(''); setDiscount(0);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="min-h-screen pb-20">
+      <Header step={step} />
+      <Hero onStart={scrollToChoose} />
+
+      <div ref={chooseRef} className="max-w-2xl mx-auto mt-4">
+        <div className="px-4 pb-3 text-center">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neon/10 border border-neon/30 text-neon text-[11px] font-bold mb-2">
+            <Icon name="Sparkles" className="w-3 h-3"/> اطلب في أقل من دقيقة
+          </div>
+          <h2 className="font-tajawal font-black text-white text-xl sm:text-2xl">
+            اختر <span className="text-neon">سيارتك</span>
+          </h2>
+        </div>
+
+        <div className="px-4">
+          <div className="bg-card border border-border rounded-2xl overflow-hidden">
+            <div className="border-t border-border pt-3">
+              {step === 1 && (
+                <Step1 selected={brand} onSelect={(b) => {
+                  setBrand(b);
+                  if (b) { setStep(2); setModel(''); setPkg(null); setTimeout(scrollToChoose, 100); }
+                }} />
+              )}
+              {step === 2 && brand && (
+                <Step2
+                  brand={brand} model={model} setModel={setModel}
+                  pkg={pkg} setPkg={setPkg} qty={qty} setQty={setQty}
+                  customModel={customModel} setCustomModel={setCustomModel}
+                  onDone={handleStep2Done}
+                />
+              )}
+              {step === 3 && pkg && (
+                <Step3
+                  pkg={pkg} qty={qty}
+                  wilaya={wilaya} setWilaya={setWilaya}
+                  commune={commune} setCommune={setCommune}
+                  delType={delType} setDelType={setDelType}
+                  name={name} setName={setName}
+                  phone={phone} setPhone={setPhone}
+                  coupon={coupon} setCoupon={setCoupon}
+                  discount={discount} setDiscount={setDiscount}
+                  onSubmit={handleSubmit}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="px-4 py-8 text-center">
+          <div className="flex items-center justify-center gap-2 mb-3">
+            <div className="w-8 h-8 rounded-lg grad-neon flex items-center justify-center font-black text-black text-sm">CL</div>
+            <span className="font-tajawal font-black text-white">CABIN <span className="text-neon">LUX</span></span>
+          </div>
+          <p className="text-muted text-xs leading-relaxed max-w-sm mx-auto">
+            طابيات 7D فاخرة • ضمان 24 شهر • توصيل لكل الولايات
+          </p>
+          <div className="flex items-center justify-center gap-3 mt-4 text-muted text-xs">
+            <span className="flex items-center gap-1"><Icon name="ShieldCheck" className="w-3.5 h-3.5 text-neon"/> آمن 100%</span>
+            <span>•</span>
+            <span className="flex items-center gap-1"><Icon name="Truck" className="w-3.5 h-3.5 text-gold"/> توصيل سريع</span>
+          </div>
+        </div>
+      </div>
+
+      <FloatingWA />
+      <SuccessModal show={showSuccess} orderNum={orderNum} total={orderTotal} onClose={() => { setShowSuccess(false); resetAll(); }} />
+    </div>
+  );
+}
+
+const rootElement = document.getElementById('root');
+if (rootElement) {
+  ReactDOM.createRoot(rootElement).render(<App />);
+}
+</script>
+</body>
+</html>
